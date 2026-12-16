@@ -64,3 +64,5 @@ src/
 vite.config.ts    # 0.0.0.0:8080, nitro only on build
 startup.sh
 ```
+
+Social link previews use [`public/og-image.png`](./public/og-image.png), referenced by the `og:image` and `twitter:card` meta tags in `src/routes/__root.tsx`. To prevent the static [`docs/index.html`](./docs/index.html) mirror from drifting out of sync with the React app, `test/docs.test.ts` runs as a Vitest drift guard alongside `test/integrity.test.ts` (`npx vitest run`).
