@@ -33,6 +33,12 @@ export const Route = createRootRoute({
           "Refined interfaces. Resilient systems. Portfolio of Alex Rivera.",
       },
       { property: "og:type", content: "website" },
+      {
+        property: "og:image",
+        content:
+          "https://raw.githubusercontent.com/billyx86/alex-rivera-portfolio/main/public/og-image.png",
+      },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

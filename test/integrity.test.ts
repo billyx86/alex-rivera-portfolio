@@ -50,3 +50,35 @@ describe("anchor integrity", () => {
     expect(dangling).toEqual([]);
   });
 });
+
+describe("open graph metadata", () => {
+  const repoRoot = join(here, "..");
+  const rootSource = readFileSync(join(srcRoot, "routes", "__root.tsx"), "utf8");
+  const rawBase = "https://raw.githubusercontent.com/billyx86/alex-rivera-portfolio/";
+
+  it("declares an og:image pointing to an existing file in public/", () => {
+    const match = rootSource.match(
+      /\{\s*property:\s*["']og:image["']\s*,\s*content:\s*["']([^"']+)["']\s*,?\s*\}/s,
+    );
+    expect(match, "missing og:image meta entry in src/routes/__root.tsx").not.toBeNull();
+    const url = match![1];
+    expect(url.startsWith(rawBase)).toBe(true);
+
+    const rest = url.slice(rawBase.length);
+    const slashIdx = rest.indexOf("/");
+    expect(slashIdx).toBeGreaterThan(0);
+    const repoRelPath = rest.slice(slashIdx + 1);
+    expect(repoRelPath.startsWith("public/")).toBe(true);
+
+    const filePath = join(repoRoot, repoRelPath);
+    expect(statSync(filePath).isFile()).toBe(true);
+  });
+
+  it("declares a non-empty twitter:card meta entry", () => {
+    const match = rootSource.match(
+      /\{\s*name:\s*["']twitter:card["']\s*,\s*content:\s*["']([^"']+)["']\s*,?\s*\}/s,
+    );
+    expect(match, "missing twitter:card meta entry in src/routes/__root.tsx").not.toBeNull();
+    expect(match![1].trim().length).toBeGreaterThan(0);
+  });
+});
