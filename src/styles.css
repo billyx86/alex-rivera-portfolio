@@ -20,6 +20,56 @@
   --color-copper-deep: #8a5520;
 }
 
+/* Theme variants keyed off the class applyTheme() / the pre-paint script keep
+   in sync with data-theme (no-JS / SSR default: class="dark"). */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
+
+/* Light theme (#5). The dark palette above is the default and is unchanged;
+   this block re-points every --color-* token, so all bg-ink / text-cream /
+   bg-panel / text-amber-bright ... utilities switch without touching
+   components. WCAG ratios below are against light --color-ink (#faf7f2) and
+   are pinned by test/theme.test.ts.
+
+   token          dark      light     rationale (light)
+   ink            #0c0b0a   #faf7f2   page background: warm paper, not white
+   ink-2 / ink-3  #141210   #f3eee6   slightly deeper paper for bands / wells
+                  #1c1916   #ebe4d9
+   panel          #1a1714   #ffffff   cards lift off the paper as white
+   border         #2a2520   #e2d8ca   warm light gray hairlines
+   border-soft    #231f1b   #ece4d8
+   cream          #f3ece3   #171310   primary text, deep charcoal   17.3:1
+   soft           #c4bbb0   #4a423b   tertiary/emphasis text         9.2:1
+   muted          #9a9086   #5c534b   secondary text                 7.0:1
+   amber          #d4923a   #8a5b1d   accent text + button fill      5.5:1
+   amber-bright   #e8a94b   #7f5219   accent text / hover fill       6.3:1
+                                      ("bright" = more emphasis, so on
+                                      light it is the deeper amber)
+   copper         #b87333   #a5652b   decorative tints only
+   copper-deep    #8a5520   #7e4c1c
+
+   Buttons use bg-amber text-ink, i.e. paper on amber: 5.5:1 (6.3:1 on
+   hover with amber-bright). */
+@layer base {
+  [data-theme="light"] {
+    color-scheme: light;
+
+    --color-ink: #faf7f2;
+    --color-ink-2: #f3eee6;
+    --color-ink-3: #ebe4d9;
+    --color-panel: #ffffff;
+    --color-border: #e2d8ca;
+    --color-border-soft: #ece4d8;
+    --color-muted: #5c534b;
+    --color-soft: #4a423b;
+    --color-cream: #171310;
+    --color-amber: #8a5b1d;
+    --color-amber-bright: #7f5219;
+    --color-copper: #a5652b;
+    --color-copper-deep: #7e4c1c;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -37,6 +87,18 @@
     background: rgba(212, 146, 58, 0.35);
     color: #fff;
   }
+
+  /* Light: the warm glows become faint washes instead of dark-mode halos. */
+  [data-theme="light"] body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(138, 91, 29, 0.06), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 50%, rgba(165, 101, 43, 0.03), transparent);
+  }
+
+  [data-theme="light"] ::selection {
+    background: rgba(138, 91, 29, 0.2);
+    color: var(--color-cream);
+  }
 }
 
 @layer utilities {
@@ -53,6 +115,13 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+
+  /* Darker stops on light so the display word stays readable (large text). */
+  [data-theme="light"] .text-gradient-amber {
+    background: linear-gradient(135deg, #956520 0%, #8a5b1d 45%, #7a4a1f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 
   .border-hairline {
@@ -78,6 +147,16 @@
       linear-gradient(rgba(212, 146, 58, 0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(212, 146, 58, 0.04) 1px, transparent 1px);
     background-size: 64px 64px;
+  }
+
+  [data-theme="light"] .grain::before {
+    opacity: 0.025;
+  }
+
+  [data-theme="light"] .grid-bg {
+    background-image:
+      linear-gradient(rgba(138, 91, 29, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(138, 91, 29, 0.05) 1px, transparent 1px);
   }
 
   /* Reveal-on-scroll is a progressive enhancement: content is visible by

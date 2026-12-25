@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Outlet,
   createRootRoute,
@@ -7,6 +7,12 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import {
+  THEME_CHANGE_EVENT,
+  THEME_INIT_SCRIPT,
+  getActiveTheme,
+  type Theme,
+} from "~/lib/theme";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -70,34 +76,62 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className="no-js dark">
+    // SSR always renders dark ("no-js dark"); the inline script below rewrites
+    // the class / data-theme before hydration, hence suppressHydrationWarning.
+    <html lang="en" className="no-js dark" suppressHydrationWarning>
       <head>
         <script
-          // Swap the no-js flag for js before first paint so reveal-on-scroll
-          // animations only hide content when JS is actually running. With JS
-          // disabled (or before hydration) the page renders fully visible.
-          dangerouslySetInnerHTML={{
-            __html:
-              "document.documentElement.classList.replace('no-js','js')",
-          }}
+          // Runs before first paint, ahead of any module code:
+          // 1. swaps the no-js flag for js so reveal-on-scroll animations only
+          //    hide content when JS is actually running (with JS disabled the
+          //    page renders fully visible, and dark);
+          // 2. applies the theme (stored choice -> prefers-color-scheme ->
+          //    dark) to <html> and the theme-color meta, so a light visitor
+          //    never sees a dark flash. Source: THEME_INIT_SCRIPT in
+          //    src/lib/theme.ts (storage key + colours inlined as literals).
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
         <HeadContent />
       </head>
       <body className="grain min-h-svh bg-ink text-cream">
         {children}
-        <Toaster
-          theme="dark"
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: "#1a1714",
-              border: "1px solid #2a2520",
-              color: "#f3ece3",
-            },
-          }}
-        />
+        <ThemeToaster />
         <Scripts />
       </body>
     </html>
+  );
+}
+
+// Toast surfaces per theme (panel / border / cream tokens of each palette).
+const TOAST_STYLES: Record<Theme, CSSProperties> = {
+  dark: {
+    background: "#1a1714",
+    border: "1px solid #2a2520",
+    color: "#f3ece3",
+  },
+  light: {
+    background: "#ffffff",
+    border: "1px solid #e2d8ca",
+    color: "#171310",
+  },
+};
+
+/** Sonner toaster that follows the active theme (mount + theme-change). */
+function ThemeToaster() {
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  useEffect(() => {
+    const sync = () => setTheme(getActiveTheme());
+    sync();
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
+  }, []);
+
+  return (
+    <Toaster
+      theme={theme}
+      position="bottom-right"
+      toastOptions={{ style: TOAST_STYLES[theme] }}
+    />
   );
 }

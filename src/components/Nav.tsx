@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, ArrowUpRight, Moon, Sun } from "lucide-react";
 import { cn } from "~/lib/utils";
+import {
+  THEME_CHANGE_EVENT,
+  applyTheme,
+  dispatchThemeChange,
+  getActiveTheme,
+  toggleTheme,
+  writeStoredTheme,
+  type Theme,
+} from "~/lib/theme";
 
 const links = [
   { href: "#about", label: "About" },
@@ -13,6 +22,23 @@ const links = [
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // null until mounted: SSR can't know the theme, so it renders no aria-pressed.
+  const [theme, setTheme] = useState<Theme | null>(null);
+
+  useEffect(() => {
+    const sync = () => setTheme(getActiveTheme());
+    sync();
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
+  }, []);
+
+  const onToggleTheme = () => {
+    const next = toggleTheme(getActiveTheme());
+    applyTheme(next);
+    writeStoredTheme(next);
+    dispatchThemeChange();
+    setTheme(next);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -70,14 +96,36 @@ export function Nav() {
           </a>
         </nav>
 
-        <button
-          type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-cream md:hidden"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Toggle button: pressed = light theme active. The icon shows the
+              current theme via CSS variants, so it is right before hydration. */}
+          <button
+            type="button"
+            aria-label="Light theme"
+            aria-pressed={theme === null ? undefined : theme === "light"}
+            title={
+              theme === null
+                ? undefined
+                : theme === "light"
+                  ? "Switch to dark theme"
+                  : "Switch to light theme"
+            }
+            onClick={onToggleTheme}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-soft transition hover:border-amber/40 hover:text-amber-bright md:h-9 md:w-9"
+          >
+            <Moon aria-hidden="true" className="h-4 w-4 light:hidden" />
+            <Sun aria-hidden="true" className="hidden h-4 w-4 light:block" />
+          </button>
+
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-cream md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {open && (
